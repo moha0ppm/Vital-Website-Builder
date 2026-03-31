@@ -1,0 +1,123 @@
+Build a complete, fully functional website called **Vital Books** — a digital bookstore for selling and downloading 2 digital books. Use React (Vite) + plain CSS. Run with zero errors on `npm install && npm run dev`.
+
+---
+
+## FOLDER STRUCTURE
+vital-books/
+├── public/
+│   ├── books/
+│   │   ├── Testostérone.pdf
+│   │   └── End of Darkness.pdf
+│   └── covers/
+│       ├── testosterone-cover.jpg
+│       └── end-of-darkness-cover.jpg
+├── src/
+│   ├── data/books.js
+│   ├── components/ (Navbar, Footer, BookCard, CheckoutPopup, ReviewForm)
+│   ├── pages/ (Home, ProductPage, DownloadPage, Contact, Reviews)
+│   ├── styles/ (one CSS file per component/page + global.css)
+│   ├── App.jsx
+│   └── main.jsx
+
+---
+
+## BOOK DATA — src/data/books.js
+export const books = [
+  { id: "testosterone", title: "Testostérone", price: 9.99, filename: "Testostérone.pdf", cover: "/covers/testosterone-cover.jpg", badge: "Bestseller", short: "Unlock the science of testosterone and reclaim your vitality.", full: "A deep dive into the biology, psychology, and optimization of testosterone. Backed by science, written for real people. Whether you are 25 or 55, this book gives you the tools to perform at your peak." },
+  { id: "end-of-darkness", title: "End of Darkness", price: 9.99, filename: "End of Darkness.pdf", cover: "/covers/end-of-darkness-cover.jpg", badge: "New", short: "A journey through the mind — from darkness into clarity.", full: "End of Darkness is a transformative guide through depression, anxiety, and mental fog. Practical strategies, raw honesty, and a roadmap to mental freedom." }
+  // To add a new book: copy one object above and fill in the fields — the entire site updates automatically
+];
+
+---
+
+## DESIGN SYSTEM — global.css
+:root {
+  --cream: #FAF7F2; --white: #FFFFFF; --gold: #C9A84C; --gold-light: #E8C97A;
+  --dark: #1A1A2E; --text: #2D2D2D; --muted: #7A7A8C; --accent: #E85D4A;
+  --shadow: 0 8px 32px rgba(0,0,0,0.10); --shadow-hover: 0 20px 60px rgba(0,0,0,0.18);
+  --radius: 16px; --font-display: 'Playfair Display', serif; --font-body: 'DM Sans', sans-serif;
+  --transition: 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+Import in index.html: Google Fonts — Playfair Display (400,700,italic) + DM Sans (300,400,500,600).
+Body background: var(--cream). All components use these tokens.
+
+---
+
+## PAGES & COMPONENTS — build ALL of these completely:
+
+### Navbar
+Sticky top. Logo: "📖 Vital Books" in --font-display. Links: Home | Books | Contact. Mobile: hamburger → slide-in menu. White bg, subtle bottom border.
+
+### Home Page
+Hero: big headline "Books That Change Everything" in --font-display. Subheadline in --font-body muted. Two BookCards side by side (stacked on mobile). Fade-up CSS animation on load (@keyframes fadeUp). Gold divider. "Why Vital Books?" section: 3 icons — Quality · Instant Download · Secure Payment. Background --cream with decorative gold SVG shape.
+
+### BookCard Component
+- Book cover image (gradient placeholder if missing)
+- Gold pill badge ("Bestseller" / "New")
+- Title in --font-display, short description, price $9.99
+- "Buy Now" button → opens CheckoutPopup
+- "View Details" link → /book/:id
+- Hover: card lifts (box-shadow), cover scales up (CSS transform)
+
+### Product Page (/book/:id)
+Pull data from books.js by id. Full cover image, full title, full description, price in gold. "Buy Now" → CheckoutPopup. Animated 3D CSS book rotation (rotateY keyframe) as preview placeholder.
+
+### CheckoutPopup Component
+Modal with blurred backdrop (backdrop-filter: blur(8px)). Shows book title + $9.99. Fields: Name (required), Email (required, validated). PayPal JS SDK button:
+  - Load: https://www.paypal.com/sdk/js?client-id=sb&currency=USD
+  - // TODO: replace 'sb' with real PayPal client-id linked to anaskidai3@gmail.com
+  - onApprove: save to localStorage → { bookId, buyerName, buyerEmail, orderId, timestamp } → redirect to /download?book=bookId
+"🔒 Secured by PayPal" note. Close (X) button. Scale+fade-in CSS animation.
+
+### Download Page (/download?book=bookId)
+Read bookId from URL params. Check localStorage for valid purchase.
+IF valid:
+  - Success checkmark SVG with CSS stroke animation
+  - "Thank you [buyerName]! Your book is ready."
+  - Auto-trigger download after 2s:
+    const link = document.createElement('a');
+    link.href = `/books/${book.filename}`;
+    link.download = book.filename;
+    link.click();
+  - "Download Again" button + "Leave a Review" → /reviews?book=bookId
+IF not valid:
+  - Error message: "No valid purchase found. Please complete your payment."
+  - "Go Back" button
+
+### Reviews Page (/reviews?book=bookId)
+Read reviews from localStorage key `vitalbooks_reviews`. Pre-fill book from URL param. ReviewForm: name (auto-filled from purchase), 1–5 clickable gold stars, comment textarea, submit → save to localStorage, update display instantly. Show all reviews as cards: name, stars, comment, date. Sort newest first.
+
+### Contact Page (/contact)
+Fields: Name, Email, Subject (dropdown: General / Order Issue / Partnership), Message. Client-side validation (red highlight on empty). On submit: show "Thank you! We'll get back to you soon." No backend needed.
+
+### Footer
+Dark background (--dark), white text. "© 2025 Vital Books." Links: Privacy | Terms | Contact. SVG social icons: Instagram, Twitter/X, Facebook → link to #.
+
+---
+
+## ROUTING — App.jsx
+react-router-dom v6:
+/ → Home
+/book/:id → ProductPage
+/download → DownloadPage
+/contact → Contact
+/reviews → Reviews
+
+---
+
+## DEPENDENCIES
+react@18, react-dom@18, react-router-dom@6, vite@5. No Tailwind. No other UI libraries.
+
+---
+
+## PLACEHOLDERS
+Create dummy PDF files in /public/books/ named EXACTLY: Testostérone.pdf and End of Darkness.pdf. Create gradient placeholder images for covers in /public/covers/.
+
+---
+
+## RULES
+- Generate ALL files completely. Zero truncation. Zero placeholder comments like "// add code here".
+- Every CSS file must be fully written using the design tokens.
+- books.js is the single source of truth — adding a book there updates the whole site.
+- All code must be production-quality, commented for easy customization, and responsive at 375px / 768px / 1280px.
+- The site must run with `npm install && npm run dev` with zero errors.
