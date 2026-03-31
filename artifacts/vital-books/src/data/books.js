@@ -4,7 +4,7 @@ export const books = [
   {
     id: "testosterone",
     title: "Testostérone",
-    price: 9.99,
+    price: 0.01,
     filename: "Testostérone.pdf",
     cover: "/covers/testosterone-cover.jpg",
     badge: "Bestseller",
@@ -14,7 +14,7 @@ export const books = [
   {
     id: "end-of-darkness",
     title: "End of Darkness",
-    price: 9.99,
+    price: 0.01,
     filename: "End of Darkness.pdf",
     cover: "/covers/end-of-darkness-cover.jpg",
     badge: "New",
