@@ -41,7 +41,7 @@ export default function CheckoutPopup({ book, onClose }) {
     }
     const script = document.createElement("script");
     // TODO: Replace 'sb' with the real PayPal client-id linked to anaskidai3@gmail.com
-    script.src = "https://www.paypal.com/sdk/js?client-id=sb&currency=USD";
+    script.src = "https://www.paypal.com/sdk/js?client-id=AedENt7D1nXOy7t-fGgHq_reBFHElBq1bzPrMS_qVUSCqvsi4sTv8kklVU4m0cN4LAFLyN-aiI1Zx6NT&currency=USD";
     script.async = true;
     script.onload = () => setPaypalReady(true);
     script.onerror = () => console.error("Failed to load PayPal SDK");
