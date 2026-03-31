@@ -2,12 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import "../styles/CheckoutPopup.css";
 
-// Validates email format
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// Lock icon SVG
 function LockIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -23,15 +21,24 @@ export default function CheckoutPopup({ book, onClose }) {
   const [email, setEmail] = useState("");
   const [errors, setErrors] = useState({});
   const [paypalReady, setPaypalReady] = useState(false);
-  const paypalRef = useRef(null);
 
-  // Load PayPal SDK
+  // Keep refs to current field values so createOrder can read them
+  // without the PayPal button effect needing to re-run on every keystroke
+  const nameRef = useRef(name);
+  const emailRef = useRef(email);
+  const setErrorsRef = useRef(setErrors);
+  const paypalRef = useRef(null);
+  const buttonInstanceRef = useRef(null);
+
+  useEffect(() => { nameRef.current = name; }, [name]);
+  useEffect(() => { emailRef.current = email; }, [email]);
+
+  // Load PayPal SDK once on mount
   useEffect(() => {
     if (window.paypal) {
       setPaypalReady(true);
       return;
     }
-
     const script = document.createElement("script");
     // TODO: Replace 'sb' with the real PayPal client-id linked to anaskidai3@gmail.com
     script.src = "https://www.paypal.com/sdk/js?client-id=sb&currency=USD";
@@ -41,74 +48,82 @@ export default function CheckoutPopup({ book, onClose }) {
     document.body.appendChild(script);
   }, []);
 
-  // Render PayPal button once SDK ready and form is valid
+  // Render PayPal button ONCE when SDK is ready — no re-renders on field changes
   useEffect(() => {
     if (!paypalReady || !paypalRef.current) return;
 
-    // Clear previous button
-    paypalRef.current.innerHTML = "";
+    // Only render once — if already rendered, skip
+    if (buttonInstanceRef.current) return;
 
-    window.paypal
-      .Buttons({
-        style: {
-          shape: "pill",
-          color: "gold",
-          layout: "vertical",
-          label: "paypal",
-          height: 48,
-        },
-        createOrder: (data, actions) => {
-          // Validate before creating order
-          const errs = {};
-          if (!name.trim()) errs.name = "Name is required";
-          if (!email.trim()) errs.email = "Email is required";
-          else if (!isValidEmail(email)) errs.email = "Enter a valid email";
+    const instance = window.paypal.Buttons({
+      style: {
+        shape: "pill",
+        color: "gold",
+        layout: "vertical",
+        label: "paypal",
+        height: 48,
+      },
+      createOrder: (data, actions) => {
+        // Read latest values from refs — no stale closures
+        const currentName = nameRef.current;
+        const currentEmail = emailRef.current;
+        const errs = {};
+        if (!currentName.trim()) errs.name = "Name is required";
+        if (!currentEmail.trim()) errs.email = "Email is required";
+        else if (!isValidEmail(currentEmail)) errs.email = "Enter a valid email";
 
-          if (Object.keys(errs).length > 0) {
-            setErrors(errs);
-            return Promise.reject(new Error("Validation failed"));
-          }
+        if (Object.keys(errs).length > 0) {
+          setErrorsRef.current(errs);
+          return Promise.reject(new Error("Validation failed"));
+        }
 
-          return actions.order.create({
-            purchase_units: [
-              {
-                description: book.title,
-                amount: { value: String(book.price.toFixed(2)) },
-              },
-            ],
-          });
-        },
-        onApprove: (data, actions) => {
-          return actions.order.capture().then((details) => {
-            // Save purchase to localStorage
-            const purchase = {
-              bookId: book.id,
-              buyerName: name,
-              buyerEmail: email,
-              orderId: details.id,
-              timestamp: Date.now(),
-            };
-            const existing = JSON.parse(localStorage.getItem("vitalbooks_purchases") || "[]");
-            existing.push(purchase);
-            localStorage.setItem("vitalbooks_purchases", JSON.stringify(existing));
+        return actions.order.create({
+          purchase_units: [
+            {
+              description: book.title,
+              amount: { value: String(book.price.toFixed(2)) },
+            },
+          ],
+        });
+      },
+      onApprove: (data, actions) => {
+        return actions.order.capture().then((details) => {
+          const purchase = {
+            bookId: book.id,
+            buyerName: nameRef.current,
+            buyerEmail: emailRef.current,
+            orderId: details.id,
+            timestamp: Date.now(),
+          };
+          const existing = JSON.parse(localStorage.getItem("vitalbooks_purchases") || "[]");
+          existing.push(purchase);
+          localStorage.setItem("vitalbooks_purchases", JSON.stringify(existing));
+          navigate(`/download?book=${book.id}`);
+        });
+      },
+      onError: () => {
+        // Suppress PayPal's unhandled SDK errors from crashing the page
+      },
+    });
 
-            // Redirect to download page
-            navigate(`/download?book=${book.id}`);
-          });
-        },
-        onError: (err) => {
-          console.error("PayPal error:", err);
-        },
-      })
-      .render(paypalRef.current);
-  }, [paypalReady, name, email, book, navigate]);
+    buttonInstanceRef.current = instance;
+    instance.render(paypalRef.current).catch(() => {
+      // Suppress render errors (e.g. component unmounted before render completes)
+    });
 
-  // Close on overlay click
+    // Cleanup: close the button instance when the popup unmounts
+    return () => {
+      if (buttonInstanceRef.current) {
+        try { buttonInstanceRef.current.close(); } catch (_) {}
+        buttonInstanceRef.current = null;
+      }
+    };
+  }, [paypalReady, book, navigate]);
+
   const handleOverlayClick = (e) => {
     if (e.target === e.currentTarget) onClose();
   };
 
-  // Validate inline on blur
   const validateName = () => {
     if (!name.trim()) setErrors((e) => ({ ...e, name: "Name is required" }));
     else setErrors((e) => ({ ...e, name: undefined }));
@@ -123,19 +138,16 @@ export default function CheckoutPopup({ book, onClose }) {
   return (
     <div className="checkout-overlay" onClick={handleOverlayClick}>
       <div className="checkout-popup" role="dialog" aria-modal="true">
-        {/* Close button */}
         <button className="checkout-popup__close" onClick={onClose} aria-label="Close">
           ✕
         </button>
 
-        {/* Header */}
         <div className="checkout-popup__header">
           <div className="checkout-popup__label">Complete your purchase</div>
           <div className="checkout-popup__title">{book.title}</div>
           <div className="checkout-popup__price">${book.price.toFixed(2)}</div>
         </div>
 
-        {/* Form */}
         <div className="checkout-popup__form">
           <div className="checkout-popup__field">
             <label htmlFor="checkout-name">Full Name</label>
@@ -168,7 +180,7 @@ export default function CheckoutPopup({ book, onClose }) {
           </div>
         </div>
 
-        {/* PayPal button container */}
+        {/* PayPal button — rendered once, never cleared */}
         <div className="checkout-popup__paypal" ref={paypalRef}>
           {!paypalReady && (
             <div style={{ textAlign: "center", color: "var(--muted)", fontSize: 14 }}>
@@ -177,7 +189,6 @@ export default function CheckoutPopup({ book, onClose }) {
           )}
         </div>
 
-        {/* Security note */}
         <div className="checkout-popup__secure">
           <LockIcon />
           <span>🔒 Secured by PayPal</span>
