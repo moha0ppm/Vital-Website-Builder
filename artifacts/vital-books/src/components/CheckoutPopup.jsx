@@ -181,13 +181,26 @@ export default function CheckoutPopup({ book, onClose }) {
         </div>
 
         {/* PayPal button — rendered once, never cleared */}
-        <div className="checkout-popup__paypal" ref={paypalRef}>
-          {!paypalReady && (
-            <div style={{ textAlign: "center", color: "var(--muted)", fontSize: 14 }}>
-              Loading payment…
-            </div>
-          )}
-        </div>
+        <div className="checkout-popup__paypal">
+  <form
+    action="https://www.paypal.com/cgi-bin/webscr"
+    method="post"
+    target="_top"
+  >
+    <input type="hidden" name="cmd" value="_s-xclick" />
+    <input type="hidden" name="hosted_button_id" value="VARKPHLZRDG2J" />
+    <input type="hidden" name="currency_code" value="USD" />
+    <input
+      type="image"
+      src="https://www.paypalobjects.com/en_US/i/btn/btn_buynowCC_LG.gif"
+      style={{ border: 0 }}
+      name="submit"
+      title="PayPal هو أسهل وآمَن وسيلة للدفع الإلكتروني!"
+      alt="شراء الآن"
+      // **هنا لازم نحيد أي prop غير صالح لJSX**
+    />
+  </form>
+</div>
 
         <div className="checkout-popup__secure">
           <LockIcon />
